@@ -1440,7 +1440,6 @@ td.stock {
 
 tr.stock-bajo td {
     background-color: #ffe1e1 !important;
-    color: #a00000;
 }
 
 tr.stock-bajo td.stock {
@@ -1456,5 +1455,50 @@ tr.stock-bajo td.stock {
     object-fit: contain;
     display: block;
     margin: 0 auto 5px;
+}
+
+/* =========================================================
+   COLORES DE MODELOS - MATERIALES BODEGA
+========================================================= */
+
+/* Abracadabra */
+.modelo-abracadabra {
+    font-weight: 700;
+}
+
+/* Madremia */
+.modelo-madremia {
+    color: #1565C0 !important;
+    font-weight: 700;
+}
+
+/* 24 Mozas */
+.modelo-24mozas {
+    color: #D32F2F !important;
+    font-weight: 700;
+}
+
+/* Loquillo Tinto */
+.modelo-loquillo-tinto {
+    color: #8E44AD !important;
+    font-weight: 700;
+}
+
+/* Encomienda de la Vega */
+.modelo-encomienda {
+    color: #E67E22 !important;
+    font-weight: 700;
+}
+
+/* El Principito */
+.modelo-principito {
+    color: #B58A00 !important;
+    font-weight: 700;
+}
+
+/* Loquillo Verdejo */
+.modelo-loquillo-verdejo {
+    color: #218838 !important;
+    font-weight: 700;
 }
 

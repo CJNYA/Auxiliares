@@ -768,87 +768,51 @@ function cerrarFormularioBotella() {
 
 
 
+
 /* =========================================================
    DIBUJAR BOTELLAS
 ========================================================= */
 
+
 function dibujarBotellas() {
 
-    const tbody =
-        document.getElementById(
-            "tabla-botellas"
-        );
+    const tbody = document.getElementById("tabla-botellas");
+
+    const texto = document.getElementById("buscar-botellas")
+        .value.trim().toLowerCase();
+
+    const marca = document.getElementById("filtro-marca-botellas").value;
+    const modelo = document.getElementById("filtro-modelo-botellas").value;
 
 
-    const texto =
-        document.getElementById(
-            "buscar-botellas"
-        ).value
-            .trim()
-            .toLowerCase();
+    // =========================================
+    // FILTRAR BOTELLAS
+    // =========================================
 
+    const productos = datos.botellas.filter(function (producto) {
 
-    const marca =
-        document.getElementById(
-            "filtro-marca-botellas"
-        ).value;
+        const textoProducto = (
+            producto.marca + " " +
+            producto.modelo + " " +
+            producto.capacidad + " " +
+            (producto.lote || "") + " " +
+            (producto.caracteristicas || "")
+        ).toLowerCase();
 
+        const coincideTexto = !texto || textoProducto.includes(texto);
+        const coincideMarca = !marca || producto.marca === marca;
+        const coincideModelo = !modelo || producto.modelo === modelo;
 
-    const modelo =
-        document.getElementById(
-            "filtro-modelo-botellas"
-        ).value;
+        return coincideTexto && coincideMarca && coincideModelo;
 
-
-    const productos =
-        datos.botellas.filter(
-            function (producto) {
-
-                const textoProducto = (
-
-                    producto.marca +
-                    " " +
-                    producto.modelo +
-                    " " +
-                    producto.capacidad +
-                    " " +
-                    (producto.lote || "") +
-                    " " +
-                    (producto.caracteristicas || "")
-
-                ).toLowerCase();
-
-
-                const coincideTexto =
-                    !texto ||
-                    textoProducto.includes(texto);
-
-
-                const coincideMarca =
-                    !marca ||
-                    producto.marca === marca;
-
-
-                const coincideModelo =
-                    !modelo ||
-                    producto.modelo === modelo;
-
-
-                return (
-                    coincideTexto &&
-                    coincideMarca &&
-                    coincideModelo
-                );
-
-            }
-        );
+    });
 
 
     if (!productos.length) {
 
         tbody.innerHTML = `
             <tr>
-                <td colspan="8"
+                <td colspan="9"
                     style="text-align:center;padding:30px;">
                     No hay botellas para mostrar.
                 </td>
@@ -859,103 +823,142 @@ function dibujarBotellas() {
     }
 
 
-    tbody.innerHTML =
-        productos.map(
-            function (producto) {
+    // =========================================
+    // AGRUPAR POR MARCA, MODELO Y CAPACIDAD
+    // =========================================
 
-                const stock =
-                    Number(producto.stock) || 0;
+    const grupos = new Map();
 
-                    const stockMinimo =
-    Number(producto.stockMinimo) || 0;
+    productos.forEach(function (producto) {
 
-const stockBajo =
-    stockMinimo > 0 && stock <= stockMinimo;
+        const capacidad = Number(
+            String(producto.capacidad || "").replace(",", ".")
+        ) || 0;
 
-                const capacidad =
-                    Number(
-                        String(producto.capacidad || "")
-                            .replace(",", ".")
-                    ) || 0;
-
-                const litros =
-                    stock * capacidad;
+        const claveGrupo = [
+            String(producto.marca || "").trim().toLowerCase(),
+            String(producto.modelo || "").trim().toLowerCase(),
+            capacidad
+        ].join("|");
 
 
-                return `
-                    <tr class="${stockBajo ? 'stock-bajo' : ''}">
+        if (!grupos.has(claveGrupo)) {
+            grupos.set(claveGrupo, {
+                productos: [],
+                totalStock: 0
+            });
+        }
 
-                        <td>
-                            ${escaparHTML(producto.marca)}
-                        </td>
+        const grupo = grupos.get(claveGrupo);
 
-                        <td>
-                            ${escaparHTML(producto.modelo)}
-                        </td>
+        grupo.productos.push(producto);
 
-                        <td>
-                            ${escaparHTML(producto.capacidad)} L
-                        </td>
+        grupo.totalStock += Number(producto.stock) || 0;
 
-                       <td class="stock">
-    ${stockBajo ? '⚠️ ' : ''}
-    ${formatearNumero(stock)}
-</td>
+    });
 
-                        <td>
-                            ${escaparHTML(producto.lote || "")}
-                        </td>
 
-                        <td>
-                            ${escaparHTML(producto.caracteristicas || "")}
-                        </td>
+    // =========================================
+    // DIBUJAR TABLA
+    // =========================================
 
-                        <td class="stock">
-                            <strong>${formatearNumero(litros)} L</strong>
-                        </td>
+    let html = "";
 
-                        <td>
 
-                            <div class="acciones-tabla">
+    grupos.forEach(function (grupo) {
 
-                                <button
-                                    class="boton-tabla boton-entrada"
-                                    onclick="abrirMovimiento('botellas','${producto.id}','entrada')"
-                                    title="Entrada">
-                                    ➕
-                                </button>
+        grupo.productos.forEach(function (producto, indice) {
 
-                                <button
-                                    class="boton-tabla boton-consumo"
-                                    onclick="abrirMovimiento('botellas','${producto.id}','consumo')"
-                                    title="Consumo">
-                                    ➖
-                                </button>
+            const stock = Number(producto.stock) || 0;
+            const stockMinimo = Number(producto.stockMinimo) || 0;
 
-                                <button
-                                    class="boton-tabla boton-editar"
-                                    onclick="editarProducto('botellas','${producto.id}')"
-                                    title="Editar">
-                                    ✏️
-                                </button>
+            const stockBajo =
+                stockMinimo > 0 && stock <= stockMinimo;
 
-                                <button
-                                    class="boton-tabla boton-eliminar"
-                                    onclick="eliminarProducto('botellas','${producto.id}')"
-                                    title="Eliminar">
-                                    🗑️
-                                </button>
+            const capacidad = Number(
+                String(producto.capacidad || "").replace(",", ".")
+            ) || 0;
 
-                            </div>
+            const litros = stock * capacidad;
 
-                        </td>
 
-                    </tr>
+            html += `
+                <tr class="${stockBajo ? 'stock-bajo' : ''}">
+
+                    <td>${escaparHTML(producto.marca)}</td>
+
+                    <td>${escaparHTML(producto.modelo)}</td>
+
+                    <td>${escaparHTML(producto.capacidad)} L</td>
+
+                    <td class="stock">
+                        ${stockBajo ? '⚠️ ' : ''}
+                        ${formatearNumero(stock)}
+                    </td>
+            `;
+
+
+            // TOTAL DEL GRUPO: SOLO EN LA PRIMERA FILA
+
+            if (indice === 0) {
+
+                html += `
+                    <td class="stock"
+                        rowspan="${grupo.productos.length}"
+                        style="vertical-align:middle;text-align:center;">
+                        <strong>
+                            ${formatearNumero(grupo.totalStock)}
+                        </strong>
+                    </td>
                 `;
 
             }
-        ).join("");
+
+
+            html += `
+                    <td>${escaparHTML(producto.lote || "")}</td>
+
+                    <td>${escaparHTML(producto.caracteristicas || "")}</td>
+
+                    <td class="stock">
+                        <strong>${formatearNumero(litros)} L</strong>
+                    </td>
+
+                    <td>
+                        <div class="acciones-tabla">
+
+                            <button class="boton-tabla boton-entrada"
+                                onclick="abrirMovimiento('botellas','${producto.id}','entrada')"
+                                title="Entrada">➕</button>
+
+                            <button class="boton-tabla boton-consumo"
+                                onclick="abrirMovimiento('botellas','${producto.id}','consumo')"
+                                title="Consumo">➖</button>
+
+                            <button class="boton-tabla boton-editar"
+                                onclick="editarProducto('botellas','${producto.id}')"
+                                title="Editar">✏️</button>
+
+                            <button class="boton-tabla boton-eliminar"
+                                onclick="eliminarProducto('botellas','${producto.id}')"
+                                title="Eliminar">🗑️</button>
+
+                        </div>
+                    </td>
+
+                </tr>
+            `;
+
+        });
+
+    });
+
+
+    tbody.innerHTML = html;
+
 }
+
+
 
 
 
@@ -1298,6 +1301,150 @@ function cerrarFormularioCorcho() {
 ).value = "";
 }
 
+/* =========================================================
+   ORDEN Y ESTILO DE MODELOS
+========================================================= */
+
+const ORDEN_MODELOS_BODEGA = [
+    "Platón",
+    "Abracadabra",
+    "Madremia",
+    "24 Mozas",
+    "Loquillo Tinto",
+    "Encomienda de la Vega",
+    "Vocablos",
+    "El Principito",
+    "Loquillo Verdejo",
+    "MG Abracadabra",
+    "MG Madremia",
+    "MG 24 Mozas",
+    "Toro",
+    "Otros"
+];
+
+
+function normalizarModeloBodega(modelo) {
+
+    return String(modelo || "")
+        .trim()
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+
+}
+
+
+function ordenarProductosPorModelo(productos) {
+
+    return productos
+        .map(function (producto, indice) {
+
+            return {
+                producto: producto,
+                indice: indice
+            };
+
+        })
+        .sort(function (a, b) {
+
+            const modeloA =
+                normalizarModeloBodega(a.producto.modelo);
+
+            const modeloB =
+                normalizarModeloBodega(b.producto.modelo);
+
+            const posicionA =
+                ORDEN_MODELOS_BODEGA.findIndex(
+                    modelo =>
+                        normalizarModeloBodega(modelo) === modeloA
+                );
+
+            const posicionB =
+                ORDEN_MODELOS_BODEGA.findIndex(
+                    modelo =>
+                        normalizarModeloBodega(modelo) === modeloB
+                );
+
+            const ordenA =
+                posicionA === -1
+                    ? ORDEN_MODELOS_BODEGA.length
+                    : posicionA;
+
+            const ordenB =
+                posicionB === -1
+                    ? ORDEN_MODELOS_BODEGA.length
+                    : posicionB;
+
+            if (ordenA !== ordenB) {
+                return ordenA - ordenB;
+            }
+
+            return a.indice - b.indice;
+
+        })
+        .map(function (elemento) {
+
+            return elemento.producto;
+
+        });
+
+}
+
+
+function claseModeloBodega(modelo) {
+
+    const nombre =
+        normalizarModeloBodega(modelo);
+
+    switch (nombre) {
+
+        case "abracadabra":
+            return "modelo-abracadabra";
+
+        case "madremia":
+            return "modelo-madremia";
+
+        case "24 mozas":
+            return "modelo-24mozas";
+
+        case "loquillo tinto":
+            return "modelo-loquillo-tinto";
+
+        case "encomienda de la vega":
+            return "modelo-encomienda";
+
+        case "el principito":
+            return "modelo-principito";
+
+        case "loquillo verdejo":
+            return "modelo-loquillo-verdejo";
+
+        default:
+            return "";
+
+    }
+
+}
+
+/* =========================================================
+   ESTILOS DE LOS MODELOS
+========================================================= */
+
+function estiloModelo(modelo) {
+
+    const estilos = {
+        "Abracadabra": "font-weight:bold;",
+        "Madremia": "color:#1565C0;font-weight:bold;",
+        "24 Mozas": "color:#D32F2F;font-weight:bold;",
+        "Loquillo Tinto": "color:#8E44AD;font-weight:bold;",
+        "Encomienda de la Vega": "color:#E67E22;font-weight:bold;",
+        "El Principito": "color:#B58A00;font-weight:bold;",
+        "Loquillo Verdejo": "color:#218838;font-weight:bold;"
+    };
+
+    return estilos[modelo] || "";
+}
+
 
 /* =========================================================
    DIBUJAR CORCHOS
@@ -1331,7 +1478,7 @@ function dibujarCorchos() {
     ).value;
 
 
-    const productos =
+    let productos =
         datos.corchos.filter(
             function (producto) {
 
@@ -1366,6 +1513,8 @@ function dibujarCorchos() {
             }
         );
 
+
+        productos = ordenarProductosPorModelo(productos);
 
     if (!productos.length) {
 
@@ -1403,8 +1552,10 @@ const stockBajo =
                         </td>
 
                         <td>
-                            ${escaparHTML(producto.modelo)}
-                        </td>
+    <span style="${estiloModelo(producto.modelo)}">
+        ${escaparHTML(producto.modelo)}
+    </span>
+</td>
 
                         <td>
                             ${escaparHTML(producto.tipo)}
@@ -1844,7 +1995,7 @@ function dibujarCajas() {
         ).value;
 
 
-    const productos =
+    let productos =
         datos.cajas.filter(
             function (producto) {
 
@@ -1878,6 +2029,8 @@ function dibujarCajas() {
 
             }
         );
+
+        productos = ordenarProductosPorModelo(productos);
 
 
     if (!productos.length) {
@@ -1929,9 +2082,11 @@ const stockBajo =
                             ${escaparHTML(producto.tipo)}
                         </td>
 
-                        <td>
-                            ${escaparHTML(producto.modelo)}
-                        </td>
+                      <td>
+    <span style="${estiloModelo(producto.modelo)}">
+        ${escaparHTML(producto.modelo)}
+    </span>
+</td>
 
                         <td>
                             ${escaparHTML(producto.unidades)}
@@ -2352,7 +2507,7 @@ function dibujarCapsulas() {
     ).value;
 
 
-    const productos =
+    let productos =
         datos.capsulas.filter(
             function (producto) {
 
@@ -2384,7 +2539,7 @@ function dibujarCapsulas() {
 
             }
         );
-
+productos = ordenarProductosPorModelo(productos);
 
     if (!productos.length) {
 
@@ -2425,9 +2580,11 @@ const stockBajo =
                             ${escaparHTML(producto.tipo)}
                         </td>
 
-                        <td>
-                            ${escaparHTML(producto.modelo)}
-                        </td>
+                       <td>
+    <span style="${estiloModelo(producto.modelo)}">
+        ${escaparHTML(producto.modelo)}
+    </span>
+</td>
 
                        <td class="stock">
     ${stockBajo ? '⚠️ ' : ''}
@@ -2910,7 +3067,7 @@ function dibujarEtiquetas() {
         ).value.trim();
 
 
-    const productos =
+    let productos =
         datos.etiquetas.filter(
             function (producto) {
 
@@ -2951,7 +3108,7 @@ function dibujarEtiquetas() {
             }
         );
 
-
+productos = ordenarProductosPorModelo(productos);
     if (!productos.length) {
 
         tbody.innerHTML = `
@@ -2992,8 +3149,10 @@ const stockBajo =
                         </td>
 
                         <td>
-                            ${escaparHTML(producto.modelo)}
-                        </td>
+    <span style="${estiloModelo(producto.modelo)}">
+        ${escaparHTML(producto.modelo)}
+    </span>
+</td>
 
                         <td>
                             ${escaparHTML(producto.anada)}
