@@ -3145,8 +3145,10 @@ const stockBajo =
                         </td>
 
                         <td>
-                            ${escaparHTML(producto.tipo)}
-                        </td>
+    <span style="${producto.tipo === 'Delantera' ? 'font-weight:bold;' : ''}">
+        ${escaparHTML(producto.tipo)}
+    </span>
+</td>
 
                         <td>
     <span style="${estiloModelo(producto.modelo)}">
@@ -5389,6 +5391,7 @@ function imprimirCategoria(categoria) {
                 { titulo: "Modelo", campo: "modelo" },
                 { titulo: "Capacidad", campo: "capacidad", sufijo: " L" },
                 { titulo: "Stock", campo: "stock", stock: true },
+                { titulo: "Total stock grupo", calculo: "totalStockGrupo", stock: true },
                 { titulo: "Lote", campo: "lote" },
                 { titulo: "Características", campo: "caracteristicas" },
                 { titulo: "Litros", calculo: "litros", stock: true }
@@ -5464,54 +5467,126 @@ function imprimirCategoria(categoria) {
     }).join("");
 
 
-    // Crear filas de productos
+   
+    // =========================================
+    // AGRUPAR BOTELLAS PARA EL PDF
+    // =========================================
 
-    const filas = productos.map(producto => {
+    let productosPDF = productos;
+    const informacionGruposPDF = new Map();
+
+    if (categoria === "botellas") {
+
+        const grupos = new Map();
+
+        productos.forEach(function (producto) {
+
+            const capacidad = Number(
+                String(producto.capacidad || "").replace(",", ".")
+            ) || 0;
+
+            const claveGrupo = [
+                String(producto.marca || "").trim().toLowerCase(),
+                String(producto.modelo || "").trim().toLowerCase(),
+                capacidad
+            ].join("|");
+
+            if (!grupos.has(claveGrupo)) {
+                grupos.set(claveGrupo, []);
+            }
+
+            grupos.get(claveGrupo).push(producto);
+
+        });
+
+        productosPDF = [];
+
+        grupos.forEach(function (grupo) {
+
+            const totalStock = grupo.reduce(function (total, producto) {
+                return total + (Number(producto.stock) || 0);
+            }, 0);
+
+            grupo.forEach(function (producto, indice) {
+
+                informacionGruposPDF.set(producto, {
+                    totalStock: totalStock,
+                    cantidadFilas: grupo.length,
+                    indice: indice
+                });
+
+                productosPDF.push(producto);
+
+            });
+
+        });
+
+    }
+
+
+    // =========================================
+    // CREAR FILAS DE PRODUCTOS
+    // =========================================
+
+    const filas = productosPDF.map(producto => {
 
         const celdas = columnas.map(columna => {
 
             let valor;
 
 
-            // Calcular litros disponibles en botellas
+            // TOTAL STOCK GRUPO
+
+            if (columna.calculo === "totalStockGrupo") {
+
+                const grupo = informacionGruposPDF.get(producto);
+
+                if (!grupo || grupo.indice !== 0) {
+                    return "";
+                }
+
+                return `
+                    <td class="stock"
+                        rowspan="${grupo.cantidadFilas}"
+                        style="vertical-align:middle;text-align:center;">
+                        ${formatearNumero(grupo.totalStock)}
+                    </td>
+                `;
+
+            }
+
+
+            // CALCULAR LITROS DISPONIBLES EN BOTELLAS
 
             if (columna.calculo === "litros") {
 
-                const stock =
-                    Number(producto.stock) || 0;
+                const stock = Number(producto.stock) || 0;
 
-                const capacidad =
-                    Number(
-                        String(producto.capacidad || "")
-                            .replace(",", ".")
-                    ) || 0;
+                const capacidad = Number(
+                    String(producto.capacidad || "").replace(",", ".")
+                ) || 0;
 
-                valor =
-                    formatearNumero(stock * capacidad) + " L";
+                valor = formatearNumero(stock * capacidad) + " L";
 
             }
 
 
-            // Calcular botellas disponibles en cajas
+            // CALCULAR BOTELLAS DISPONIBLES EN CAJAS
 
             else if (columna.calculo === "botellas") {
 
-                const stock =
-                    Number(producto.stock) || 0;
+                const stock = Number(producto.stock) || 0;
 
-                const unidades =
-                    Number(
-                        String(producto.unidades || "")
-                            .replace(",", ".")
-                    ) || 0;
+                const unidades = Number(
+                    String(producto.unidades || "").replace(",", ".")
+                ) || 0;
 
-                valor =
-                    formatearNumero(stock * unidades);
+                valor = formatearNumero(stock * unidades);
 
             }
 
 
-            // Campos normales
+            // CAMPOS NORMALES
 
             else {
 
@@ -5544,19 +5619,16 @@ function imprimirCategoria(categoria) {
             }
 
 
-            const clase = columna.stock
-                ? "stock"
-                : "";
-
+            const clase = columna.stock ? "stock" : "";
 
             return `<td class="${clase}">${valor}</td>`;
 
         }).join("");
 
-
         return `<tr>${celdas}</tr>`;
 
     }).join("");
+
 
 
     // Abrir ventana de impresión
