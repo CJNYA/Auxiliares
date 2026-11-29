@@ -511,8 +511,8 @@ function abrirFormularioBotella(producto = null) {
         "titulo-formulario-botellas"
     ).textContent =
         producto
-            ? "Editar botella"
-            : "Nueva botella";
+            ? "Editar Botella"
+            : "Nueva Botella";
 
 
     document.getElementById(
@@ -1056,8 +1056,8 @@ function abrirFormularioCorcho(producto = null) {
         "titulo-formulario-corchos"
     ).textContent =
         producto
-            ? "Editar corcho"
-            : "Nuevo corcho";
+            ? "Editar Corcho"
+            : "Nuevo Corcho";
 
 
     document.getElementById(
@@ -1706,8 +1706,8 @@ function abrirFormularioCaja(producto = null) {
         "titulo-formulario-cajas"
     ).textContent =
         producto
-            ? "Editar caja"
-            : "Nueva caja";
+            ? "Editar Caja"
+            : "Nueva Caja";
 
 
     document.getElementById(
@@ -2240,8 +2240,8 @@ function abrirFormularioCapsula(producto = null) {
         "titulo-formulario-capsulas"
     ).textContent =
         producto
-            ? "Editar cápsula"
-            : "Nueva cápsula";
+            ? "Editar Cápsula"
+            : "Nueva Cápsula";
 
 
     document.getElementById(
@@ -2737,8 +2737,8 @@ function abrirFormularioEtiqueta(producto = null) {
         "titulo-formulario-etiquetas"
     ).textContent =
         producto
-            ? "Editar etiqueta"
-            : "Nueva etiqueta";
+            ? "Editar Etiqueta"
+            : "Nueva Etiqueta";
 
 
     document.getElementById(

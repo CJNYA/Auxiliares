@@ -505,7 +505,7 @@ textarea {
 ========================================================= */
 
 .panel-busqueda {
-    background: white;
+    background: rgb(204, 192, 134);
 
     border: 1px solid var(--color-borde);
 
@@ -599,7 +599,7 @@ textarea {
 ========================================================= */
 
 .panel-formulario {
-    background: white;
+    background: rgb(179, 221, 142);
 
     border: 1px solid var(--color-principal);
 
