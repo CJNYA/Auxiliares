@@ -549,6 +549,9 @@ function abrirFormularioBotella(producto = null) {
             document.getElementById("botella-stock-minimo").value =
     producto ? (producto.stockMinimo || 0) : 0;
 
+    document.getElementById("botella-unidades-palet").value =
+    producto ? (producto.unidadesPalet || 0) : 0;
+
              document.getElementById("botella-lote").value =
         producto ? (producto.lote || "") : "";
 
@@ -604,6 +607,9 @@ function guardarBotella() {
         const stockMinimo =
     Number(document.getElementById("botella-stock-minimo").value);
 
+    const unidadesPalet =
+    Number(document.getElementById("botella-unidades-palet").value);
+
         const caracteristicas =
     document.getElementById(
         "botella-caracteristicas"
@@ -628,11 +634,6 @@ function guardarBotella() {
 
         return;
     }
-
-    if (stockMinimo < 0 || !Number.isFinite(stockMinimo)) {
-    alert("El stock mínimo no puede ser negativo.");
-    return;
-}
 
 
     if (productoEditando) {
@@ -659,6 +660,7 @@ function guardarBotella() {
         producto.lote = lote;
         producto.caracteristicas = caracteristicas;
         producto.stockMinimo = stockMinimo;
+        producto.unidadesPalet = unidadesPalet;
         if (!actualizarStockInicialDesdeProducto("botellas", producto, stock)) {
     return;
 }
@@ -698,6 +700,8 @@ function guardarBotella() {
         caracteristicas: caracteristicas,
 
         stockMinimo: stockMinimo,
+
+        unidadesPalet: unidadesPalet,
 
         fechaCreacion:
             obtenerFechaHora().timestamp
@@ -764,6 +768,8 @@ function cerrarFormularioBotella() {
     document.getElementById(
     "botella-caracteristicas"
 ).value = "";
+
+document.getElementById("botella-unidades-palet").value = 0;
 }
 
 
@@ -812,7 +818,7 @@ function dibujarBotellas() {
 
         tbody.innerHTML = `
             <tr>
-                <td colspan="9"
+                <td colspan="10"
                     style="text-align:center;padding:30px;">
                     No hay botellas para mostrar.
                 </td>
@@ -913,6 +919,27 @@ function dibujarBotellas() {
                 `;
 
             }
+// TOTAL PALETS: CÁLCULO INDEPENDIENTE POR FILA
+
+const unidadesPalet = Number(
+    String(producto.unidadesPalet || "")
+        .replace(",", ".")
+) || 0;
+
+const totalPalets = unidadesPalet > 0
+    ? Number(producto.stock || 0) / unidadesPalet
+    : 0;
+
+html += `
+    <td class="stock"
+        style="vertical-align:middle;text-align:center;">
+        <strong>
+            ${unidadesPalet > 0
+                ? formatearNumero(totalPalets)
+                : "—"}
+        </strong>
+    </td>
+`;
 
 
             html += `
@@ -5392,6 +5419,7 @@ function imprimirCategoria(categoria) {
                 { titulo: "Capacidad", campo: "capacidad", sufijo: " L" },
                 { titulo: "Stock", campo: "stock", stock: true },
                 { titulo: "Total stock grupo", calculo: "totalStockGrupo", stock: true },
+                { titulo: "Total Palets", calculo: "palets", stock: true },
                 { titulo: "Lote", campo: "lote" },
                 { titulo: "Características", campo: "caracteristicas" },
                 { titulo: "Litros", calculo: "litros", stock: true }
@@ -5569,6 +5597,23 @@ function imprimirCategoria(categoria) {
                 valor = formatearNumero(stock * capacidad) + " L";
 
             }
+
+            // CALCULAR PALETS POR LOTE EN BOTELLAS
+
+else if (columna.calculo === "palets") {
+
+    const stock = Number(producto.stock) || 0;
+
+    const unidadesPalet = Number(
+        String(producto.unidadesPalet || "")
+            .replace(",", ".")
+    ) || 0;
+
+    valor = unidadesPalet > 0
+        ? formatearNumero(stock / unidadesPalet)
+        : "—";
+
+}
 
 
             // CALCULAR BOTELLAS DISPONIBLES EN CAJAS
